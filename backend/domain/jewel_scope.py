@@ -2,8 +2,7 @@ from datetime import date, timedelta
 from hashlib import sha256
 import json
 
-from sqlalchemy import text
-
+from core.locking import publication_lock
 from core.records import get, insert, need, scan, update
 from domain.bench_steps_model import bench_steps
 from domain.lead_windows_model import lead_windows
@@ -21,7 +20,7 @@ def scope_for(conn,piece):
 
 def issue_ticket(conn,data,previous=None,reason=None):
     # All publications take the same short transaction lock before checking bench occupancy.
-    conn.execute(text('SELECT pg_advisory_xact_lock(108812)'))
+    publication_lock(conn)
     estimate = get(conn,lead_windows,data.estimate,lock=True)
     piece = get(conn,pieces,estimate['piece'],lock=True)
     operations,signature = scope_for(conn,piece)

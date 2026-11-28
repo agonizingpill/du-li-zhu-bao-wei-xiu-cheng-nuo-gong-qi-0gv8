@@ -6,7 +6,7 @@ from core.db import transaction
 from core.records import scan
 from domain import bench_steps_service as service
 from domain.bench_steps_model import bench_steps
-from domain.bench_steps_schemas import AddOperation, WitnessStone
+from domain.bench_steps_schemas import AddOperation, RemoveOperation, WitnessStone
 
 router = APIRouter()
 
@@ -22,6 +22,15 @@ def add_operation(data: AddOperation, user=Depends(actor)):
     with transaction() as conn:
         output = service.add_operation(conn, user, data)
         record(conn, user, 'bench_steps.add_operation')
+        return output
+
+
+@router.post('/bench_steps/remove-operation')
+def remove_operation(data: RemoveOperation, user=Depends(actor)):
+    allow(user, ('reviewer',))
+    with transaction() as conn:
+        output = service.remove_operation(conn, user, data)
+        record(conn, user, 'bench_steps.remove_operation')
         return output
 
 

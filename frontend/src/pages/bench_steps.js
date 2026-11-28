@@ -1,4 +1,5 @@
         import {workspace} from '../workspace.js';
+        import {skipPolishTable} from '../skip-polish.js';
         import {el} from '../dom.js';
 
         const page = {
@@ -97,13 +98,63 @@
         "reviewer"
       ],
       "success": "已写入"
+    },
+    {
+      "name": "trial_skip_polish",
+      "label": "试算省去抛光",
+      "path": "/skip_polish_trials/trial",
+      "fields": [
+        {
+          "name": "code",
+          "label": "试算编号",
+          "kind": "text",
+          "initial": "SKIP-001"
+        },
+        {
+          "name": "piece",
+          "label": "饰件编号",
+          "kind": "text",
+          "initial": "JW-001"
+        },
+        {
+          "name": "backlog",
+          "label": "当前排队单数",
+          "kind": "int",
+          "initial": 6
+        }
+      ],
+      "help": "仅对仍有其他工序的饰件，按同批样本和同一排队单数比较保留与省去抛光的工期上限。",
+      "roles": [
+        "operator",
+        "reviewer"
+      ],
+      "success": "已提交试算"
+    },
+    {
+      "name": "confirm_skip_polish",
+      "label": "确认省去抛光",
+      "path": "/skip_polish_trials/confirm",
+      "fields": [
+        {
+          "name": "code",
+          "label": "试算编号",
+          "kind": "text",
+          "initial": "SKIP-001"
+        }
+      ],
+      "help": "确认后撤掉抛光并归档省去抛光的新区间；若已有现行承诺票则保留抛光。",
+      "roles": [
+        "reviewer"
+      ],
+      "success": "已确认"
     }
   ]
 };
+
+        page.afterRefresh = skipPolishTable;
 
         export const {title} = page;
         export const key = "bench_steps";
         export async function render(root, role) {
           await workspace(root, role, page);
-
         }

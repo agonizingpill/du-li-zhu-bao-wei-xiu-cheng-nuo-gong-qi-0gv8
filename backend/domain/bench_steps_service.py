@@ -9,13 +9,28 @@ from domain.promise_tickets_model import promise_tickets
 
 
 def add_operation(conn, user, data):
+    from domain.bench_revisions_service import bump_revision
     piece = get(conn,pieces,data.piece,lock=True)
     need(data.operation in {'镶石拆装','抛光','整形'} and 10 <= data.minutes <= 180,'工序或工台分钟无效')
     need(not any(row['piece'] == piece['code'] and row['operation'] == data.operation for row in scan(conn,bench_steps)),
          '一件饰件的同类工序只能登记一次')
     need(not any(row['piece'] == piece['code'] and row['state'] == '现行' for row in scan(conn,promise_tickets)),
          '已签发的工艺清单不能改动')
-    return insert(conn,bench_steps,**data.model_dump())
+    row = insert(conn,bench_steps,**data.model_dump())
+    bump_revision(conn,piece['code'])
+    return row
+
+
+def remove_operation(conn, user, data):
+    from domain.bench_revisions_service import bump_revision
+    row = get(conn,bench_steps,data.code,lock=True)
+    piece = get(conn,pieces,row['piece'],lock=True)
+    need(not any(other['piece'] == piece['code'] and other['state'] == '现行' for other in scan(conn,promise_tickets)),
+         '已签发的工艺清单不能改动')
+    conn.execute(bench_steps.delete().where(bench_steps.c.code == data.code))
+    # 工序即使先增后删、内容改回原样，修订号也继续前进，旧试算据此失效。
+    bump_revision(conn,piece['code'])
+    return row
 
 
 def witness_stone(conn, user, data):

@@ -52,11 +52,14 @@ Compose 运行 Nginx、Python FastAPI、独立 Redis 消费进程、SQL 数据�
 | 业务任务 | FastAPI 路由 | 页面 |
 |---|---|---|
 | 饰件签收 | `/pieces` /pieces/receive | `frontend/src/pages/pieces.js` |
-| 工序与双见证 | `/bench_steps` /bench_steps/add-operation，/bench_steps/witness-stone | `frontend/src/pages/bench_steps.js` |
+| 工序与双见证 | `/bench_steps` /bench_steps/add-operation，/bench_steps/remove-operation，/bench_steps/witness-stone | `frontend/src/pages/bench_steps.js` |
+| 省去抛光试算 | `/skip_polish_trials` /skip_polish_trials/trial，/skip_polish_trials/confirm | `frontend/src/pages/bench_steps.js` |
 | 工期区间 | `/lead_windows` /lead_windows/fit-window，/lead_windows/save-window | `frontend/src/pages/lead_windows.js` |
 | 客户承诺票 | `/promise_tickets` /promise_tickets/issue-ticket，/promise_tickets/revise-ticket | `frontend/src/pages/promise_tickets.js` |
 
 SQL 实体与约束在 `backend/domain` 下维护。前端使用原生 ES modules。核心算子为 QuantileRegressor。两个线性 QuantileRegressor 分别拟合 0.2 和 0.8。110 条训练、末 30 条留出；分别报告损失和区间覆盖，另记预测顺序交叉次数。
+
+省去抛光试算只为仍有其他工序的饰件排队计算，保留与省去抛光两个变体复用同一批训练样本、同一留出集和同一排队单数，只改动工台分钟；两个上限和可早天数写回试算记录，柜台可回查最初估计。确认时撤掉抛光与归档新区间在同一事务中生效；试算后工序只要有增删（即使改回原样）都会推进修订号并令旧试算失效，必须重算。签发承诺票与确认撤抛光共用同一把短事务锁，先提交的一方生效：确认时若已有现行票则保留抛光并拒绝。确认重试返回首次结果，不重复撤工序或归档。
 
 工期计算使用可复现的模拟完工单。日数按日历日，工台日为独占，当前不连接支付、客户通知或贵重物运输。
 

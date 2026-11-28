@@ -9,14 +9,19 @@ from core.config import REDIS_URL
 broker = Redis.from_url(REDIS_URL, decode_responses=True)
 QUEUE = 'compute_requests'
 
-def submit(user, payload):
+def submit(user, payload, kind='window'):
     token = uuid4().hex
-    item = {'token': token, 'owner': user['sub'], 'input': payload}
+    item = {'token': token, 'owner': user['sub'], 'kind': kind, 'input': payload}
     with broker.pipeline() as pipe:
         pipe.set(f'compute:{token}', json.dumps({'owner': user['sub'], 'status': 'queued'}), ex=86400)
         pipe.rpush(QUEUE, json.dumps(item))
         pipe.execute()
     return {'token': token, 'status': 'queued'}
+
+def stored(token):
+    """Read a computation record without the caller check, for server-side follow-up."""
+    raw = broker.get(f'compute:{token}')
+    return None if raw is None else json.loads(raw)
 
 def view(user, token):
     raw = broker.get(f'compute:{token}')
